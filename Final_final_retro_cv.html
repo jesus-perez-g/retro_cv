@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jesús Pérez - Door 99 Edition</title>
+    <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
+    <style>
+        :root {
+            --win-bg: #c0c0c0;
+            --win-border-light: #ffffff;
+            --win-border-dark: #808080;
+            --win-border-darker: #000000;
+            --win-blue: linear-gradient(90deg, #1a1a1a 0%, #4a4a4a 100%);
+            --desktop-bg: #223344;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            image-rendering: pixelated; 
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden; 
+            font-family: "Tahoma", sans-serif;
+            background-color: var(--desktop-bg);
+        }
+
+        /* --- SCROLLBAR CUSTOMIZATION --- */
+        ::-webkit-scrollbar { width: 16px; height: 16px; background-color: var(--win-bg); }
+        ::-webkit-scrollbar-track {
+            background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAD0lEQVQImWNgYGBoYHBgAAAHAgEAMf9CjwAAAABJRU5ErkJggg==");
+            box-shadow: inset 1px 1px var(--win-border-dark), inset -1px -1px var(--win-border-light);
+        }
+        ::-webkit-scrollbar-thumb {
+            background-color: var(--win-bg);
+            border: 2px solid;
+            border-color: var(--win-border-light) var(--win-border-darker) var(--win-border-darker) var(--win-border-light);
+            box-shadow: inset 1px 1px var(--win-border-light), inset -1px -1px var(--win-border-dark);
+        }
+
+        /* --- DESKTOP --- */
+        #desktop {
+            width: 100vw;
+            height: calc(100vh - 30px);
+            position: relative;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            gap: 15px;
+        }
+
+        /* --- ASSISTANT (PINNY) --- */
+        #assistant-container {
+            position: fixed;
+            bottom: 60px;
+            right: 40px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .assistant-speech {
+            background: #ffffe1;
+            border: 1px solid black;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 11px;
+            width: 160px;
+            margin-bottom: 10px;
+            position: relative;
+            box-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+            display: none;
+            color: black;
+        }
+
+        .assistant-speech::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            right: 40px;
+            border-width: 10px 10px 0 0;
+            border-style: solid;
+            border-color: #ffffe1 transparent transparent transparent;
+        }
+
+        #assistant-figure {
+            width: 100px;
+            height: 100px;
+            cursor: pointer;
+            animation: bounceAssistant 4s ease-in-out infinite;
+            position: relative;
+        }
+
+        @keyframes bounceAssistant {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(-2deg); }
+        }
+
+        .regli-close {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: #808080;
+            color: white;
+            width: 16px;
+            height: 16px;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid black;
+            cursor: pointer;
+            visibility: hidden;
+            z-index: 10;
+        }
+
+        #assistant-figure:hover .regli-close { visibility: visible; }
+
+        /* --- TASKBAR --- */
+        #taskbar {
+            width: 100vw; height: 30px;
+            background-color: var(--win-bg);
+            position: fixed; bottom: 0;
+            display: flex; align-items: center;
+            padding: 2px; z-index: 10000;
+            border-top: 2px solid var(--win-border-light);
+        }
+
+        .start-button {
+            height: 24px; background-color: var(--win-bg);
+            border: 2px solid; border-color: var(--win-border-light) var(--win-border-darker) var(--win-border-darker) var(--win-border-light);
+            padding: 0 8px; display: flex; align-items: center; gap: 6px;
+            font-weight: bold; font-size: 12px; cursor: pointer; outline: none;
+        }
+
+        .start-button:active, .start-button.active {
+            border-color: var(--win-border-darker) var(--win-border-light) var(--win-border-light) var(--win-border-darker);
+            padding: 1px 7px 0 9px;
+        }
+
+        /* --- START MENU --- */
+        #start-menu {
+            position: fixed; bottom: 30px; left: 0; width: 220px;
+            background-color: var(--win-bg);
+            border: 2px solid; border-color: var(--win-border-light) var(--win-border-darker) var(--win-border-darker) var(--win-border-light);
+            display: none; flex-direction: column; z-index: 10001;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.3);
+        }
+        #start-menu.show { display: flex; }
+        .start-menu-sidebar {
+            width: 30px; background: linear-gradient(180deg, #111 0%, #444 100%);
+            position: absolute; left: 0; top: 0; bottom: 0;
+        }
+        .start-menu-sidebar span {
+            color: white; transform: rotate(-90deg); transform-origin: bottom left;
+            position: absolute; bottom: 10px; left: 22px; white-space: nowrap; font-weight: bold;
+        }
+        .start-menu-options { margin-left: 30px; padding: 4px; }
+        .start-option { padding: 8px; display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 11px; color: black; }
+        .start-option:hover { background: #000080; color: white; }
+
+        /* --- ICONS AND WINDOWS --- */
+        .icon-unit { width: 75px; height: 75px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; text-align: center; color: white; user-select: none; }
+        .icon-unit svg { width: 32px; height: 32px; margin-bottom: 4px; }
+        .icon-unit span { font-size: 11px; text-shadow: 1px 1px 1px black; padding: 2px; }
+        .icon-unit:active span { background: #000080; outline: 1px dotted white; }
+
+        .window {
+            position: absolute; background: var(--win-bg);
+            border: 2px solid; border-color: var(--win-border-light) var(--win-border-darker) var(--win-border-darker) var(--win-border-light);
+            display: flex; flex-direction: column; min-width: 350px; min-height: 250px; padding: 2px;
+            box-shadow: 2px 2px 0 black;
+        }
+        .window-header { background: var(--win-blue); color: white; padding: 3px 6px; display: flex; justify-content: space-between; align-items: center; cursor: move; }
+        .window-title { font-size: 11px; font-weight: bold; display: flex; align-items: center; gap: 5px; }
+        .window-controls { display: flex; gap: 2px; }
+        .win-btn { width: 16px; height: 14px; background: var(--win-bg); border: 1px solid; border-color: var(--win-border-light) var(--win-border-darker) var(--win-border-darker) var(--win-border-light); font-size: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: black; font-weight: bold; }
+        .window-content { background: white; margin: 2px; border: 2px solid; border-color: var(--win-border-dark) var(--win-border-light) var(--win-border-light) var(--win-border-dark); padding: 10px; flex-grow: 1; overflow-y: auto; color: black; font-size: 12px; }
+        .minimized { display: none; }
+
+        .clock { margin-left: auto; border: 2px solid; border-color: var(--win-border-dark) var(--win-border-light) var(--win-border-light) var(--win-border-dark); padding: 0 8px; font-size: 11px; height: 22px; display: flex; align-items: center; background: #eee; color: black; }
+
+        /* Estilo para links dentro de archivos de texto */
+        .window-content a { color: #0000EE; text-decoration: underline; }
+        .window-content a:hover { color: #551A8B; }
+
+        /* Settings Panel */
+        .color-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+        .color-opt { height: 40px; border: 1px solid black; cursor: pointer; text-align: center; line-height: 40px; font-weight: bold; }
+
+        /* Game Container Styling */
+        #game-wrapper {
+            width: 100%;
+            height: 100%;
+            min-height: 400px;
+            background: #000;
+            position: relative;
+            overflow: hidden;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="desktop"></div>
+
+    <!-- Assistant Pinny -->
+    <div id="assistant-container">
+        <div class="assistant-speech" id="speech-bubble">¿Necesitas ayuda?</div>
+        <div id="assistant-figure" onclick="regliTalk()">
+            <div class="regli-close" onclick="hideRegli(event)">x</div>
+            <svg viewBox="0 0 120 120" width="100" height="100">
+                <path d="M25 45 L95 35 L105 105 L35 115 Z" fill="rgba(0,0,0,0.1)" />
+                <path d="M20 40 L90 30 L100 100 L30 110 Z" fill="#fff9c4" stroke="#d4af37" stroke-width="1" />
+                <line x1="35" y1="55" x2="85" y2="48" stroke="#e0e0e0" stroke-width="1" />
+                <line x1="35" y1="65" x2="85" y2="58" stroke="#e0e0e0" stroke-width="1" />
+                <line x1="35" y1="75" x2="85" y2="68" stroke="#e0e0e0" stroke-width="1" />
+                <line x1="35" y1="85" x2="85" y2="78" stroke="#e0e0e0" stroke-width="1" />
+
+                <g transform="translate(45, 20) rotate(-10)">
+                    <path d="M10 45 L10 65" stroke="#999" stroke-width="3" stroke-linecap="round" />
+                    <path d="M0 40 L20 40 L18 15 L2 15 Z" fill="#ff1744" stroke="black" stroke-width="1.5" />
+                    <ellipse cx="10" cy="15" rx="10" ry="5" fill="#ff1744" stroke="black" stroke-width="1.5" />
+                    <ellipse cx="10" cy="40" rx="12" ry="6" fill="#d50000" stroke="black" stroke-width="1.5" />
+                    
+                    <ellipse cx="4" cy="25" rx="6" ry="8" fill="white" stroke="black" stroke-width="1" />
+                    <ellipse cx="16" cy="25" rx="6" ry="8" fill="white" stroke="black" stroke-width="1" />
+                    <circle cx="5" cy="27" r="2.5" fill="black" />
+                    <circle cx="15" cy="27" r="2.5" fill="black" />
+                    
+                    <path d="M-2 15 Q4 10 8 15" fill="none" stroke="black" stroke-width="1.5" />
+                    <path d="M12 15 Q16 10 22 15" fill="none" stroke="black" stroke-width="1.5" />
+                </g>
+            </svg>
+        </div>
+    </div>
+
+    <!-- Start Menu -->
+    <div id="start-menu">
+        <div class="start-menu-sidebar"><span>Door 99</span></div>
+        <div class="start-menu-options">
+            <div class="start-option" onclick="handleOpen(FILE_SYSTEM[0])">Mi PC</div>
+            <div class="start-option" onclick="handleOpen(FILE_SYSTEM[1])">Contacto</div>
+            <div class="start-option" onclick="handleOpen(FILE_SYSTEM[2])">Currículum</div>
+            <div class="start-option" onclick="handleOpen(FILE_SYSTEM[3])">Libros</div>
+            <div class="start-option" onclick="handleOpen(FILE_SYSTEM[4])">Servicios</div>
+            <div class="start-option" onclick="handleOpen(FILE_SYSTEM[6])">Prince of Dungeons</div>
+            <div class="start-option" onclick="handleOpen(FILE_SYSTEM[5])">Ajustes</div>
+            <hr style="border: 0; border-top: 1px solid #888; margin: 4px 0;">
+            <div class="start-option" onclick="showRegli()">Ayuda (Pinny)</div>
+        </div>
+    </div>
+
+    <div id="taskbar">
+        <button class="start-button" id="start-btn">Inicio</button>
+        <div id="minimized-tray" style="display: flex; gap: 4px; margin-left: 8px;"></div>
+        <div class="clock" id="clock">12:00 PM</div>
+    </div>
+
+    <script>
+        let zIndexCounter = 100;
+        let speechTimeout;
+
+const ICONS = {
+  folder: `<img src="https://i.postimg.cc/0zQdYxpg/carpeta.png" width="50" height="50" alt="folder" />`,
+  file: `<img src="https://i.postimg.cc/870dw3b0/Bloc-de-notas.png" width="50" height="50" alt="file" />`,
+  pc: `<img src="https://i.postimg.cc/RWD1G8Ty/pc.png" width="50" height="50" alt="pc" />`,
+  settings: `<img src="https://i.postimg.cc/mzGmNJLB/settings.png" width="50" height="50" alt="settings" />`,
+  game: `<img src="https://i.postimg.cc/YvsN8VxV/Juego.png" width="50" height="50" alt="game" />`
+};
+
+        const FILE_SYSTEM = [
+            { id: 'mypc', title: 'Mi PC', icon: ICONS.pc, type: 'folder', children: [], path: 'C:\\' },
+            { id: 'contacto', title: 'Contacto.txt', icon: ICONS.file, type: 'file', content: 'Email: hello@jesusperez.cl\nLinkedIn: https://www.linkedin.com/in/jesusperezg/\nWeb: https://jesusperez.cl\n\nPuerta abierta a nuevas ideas.' },
+{ 
+  id: 'Sobre mi', 
+  title: 'Sobre mi.txt', 
+  icon: ICONS.file, 
+  type: 'file', 
+  content: `Hola! Soy Jesús Pérez González
+AI Product Manager / Project Manager
+Con más de 8 años de experiencia liderando productos digitales y startups, combino la visión de negocio con la ejecución técnica para crear productos que escalan. Mi enfoque se centra en reducir la fricción y potenciar el crecimiento a través de la agilidad empresarial y la innovación constante.
+Ayudo a empresas y personas a integrar la Inteligencia Artificial en sus procesos para optimizar la eficiencia operativa y transformar visiones complejas en soluciones estratégicas y ejecutables.
+¿Tienes un proyecto en mente? Estoy disponible para colaboraciones.
+Escríbeme a: hello@jesusperez.cl` 
+},
+            { id: 'curriculum', title: 'Currículum', icon: ICONS.folder, type: 'folder', path: 'C:\\Currículum', children: [
+                { 
+  id: 'cv_exp', 
+  title: 'Experiencia.txt', 
+  icon: ICONS.file, 
+  type: 'file', 
+  content: `**ReshapeOS - Product Manager (Sector Educación)**
+Lidero la definición de features y la validación de hipótesis para el lanzamiento de nuevas funcionalidades alineadas al negocio. Desarrollo y valido user stories y prototipos funcionales, acelerando ciclos de iteración y feedback técnico con herramientas low-code/no-code (Vercel, Bolt, Lovable). Gestiono equipos y stakeholders, dirigiendo equipos remotos e implementando agentes de IA (n8n, Make) para automatizar flujos de trabajo.
+
+**ConsultingLab - Product Manager (Sector Consultoría)**
+Gestiono equipos remotos y alineo expectativas de stakeholders para asegurar el cumplimiento de objetivos. Asesoro a startups en estrategias de producto y guío procesos de discovery y validación con Lean Startup y Design Thinking. Formo equipos en metodologías ágiles (Scrum, OKRs, dual-track) y gestiono el Roadmap y MVP para mejorar la velocidad de entrega.
+
+**Ewaffle - Product Owner (Sector Financiero)**
+Definí y ejecuté la estrategia digital alineando la visión de producto con metas de negocio. Gestioné stakeholders internos y externos, métricas de impacto y realicé product discovery continuo para fortalecer el product–market fit. Capacité equipos en Agile frameworks y facilité talleres de innovación y pitching de propuestas de valor.
+
+**Universidad del Desarrollo - Coord. del Ecosistema de Emprendimiento e Innovación**
+Articulé el ecosistema generando sinergias entre academia, sector público y privado. Impulsé la estrategia de posicionamiento nacional e internacional y gestioné alianzas estratégicas para proyectos de innovación abierta. Apoyé la gestión de iniciativas facilitando procesos de design thinking, co-creación y aceleración.
+
+**Cleverys - Co-Fundador / Product Manager (Sector Salud)**
+Co-fundé y lideré un Marketplace Farmacéutico, definiendo visión, roadmap y estrategia go-to-market. Logré la validación temprana del MVP y crecimiento sostenido mediante A/B testing y optimización de funnels. Coordiné equipos bajo Scrum/Kanban y logré la internacionalización del proyecto (La Nave Madrid, IBM Startups) gestionando stakeholders críticos como Minsal e ISP.`
+},
+                { 
+  id: 'cv_edu', 
+  title: 'Educación.txt', 
+  icon: ICONS.file, 
+  type: 'file', 
+  content: `**Educación**
+**Administración de Empresas mención Marketing**
+Universidad Rafael Belloso Chacín, Venezuela. Titulación año 2018.
+
+**Educación Continua:**
+- **Diplomado en Diseño y Gestión Ágil de Proyectos** - Universidad Playa Ancha (Chile)
+- **AI for Product Management** - Pendo.io
+- **Claude 101** - Anthropic
+- **Design Thinking** - Universidad Playa Ancha (Chile)
+- **Gestión de Proyectos con Metodologías Ágiles y Enfoques Lean** - Universidad Playa Ancha (Chile)
+- **Product Management** - Platzi
+- **Product Owner** - Platzi
+- **Programa de Certificación de Mentores** - Universidad del Desarrollo` 
+},
+                { 
+  id: 'cv_proyectos', 
+  title: 'Proyectos.txt', 
+  icon: ICONS.file, 
+  type: 'file', 
+  content: `**Retro CV - Curriculum Interactivo**
+Es un CV–portafolio interactivo diseñado para mostrar conocimientos y experiencia de forma visual y navegable. Explora el uso de herramientas de IA como Gemini y ChatGPT para validar la velocidad de desarrollo de prototipos funcionales.
+[Tech: VSCode, Vercel, AI Agents]
+
+**Ikigai Compuesto - Test de Ikigai**
+Herramienta de autoconocimiento que evalúa el propósito en formatos Ikigai-9 y occidental. Brinda claridad a profesionales mediante diagnósticos estructurados y recomendaciones accionables para equilibrar dimensiones personales y laborales.
+[Tech: Lovable, Gemini, Vercel, GitHub]
+
+**Cleverys - Marketplace Farmacéutico**
+Solución de última milla que digitalizaba la compra de medicamentos, resolviendo la falta de visibilidad de stock y delivery. Permitía a farmacias gestionar recetas digitales y despachar pedidos directamente bajo modelos B2B y B2C.
+[Tech: IBM Blockchain, Machine Learning, IA]
+
+**Arcano - Recetas médicas con IA + Blockchain**
+Plataforma de recetas electrónicas seguras que garantizaba trazabilidad e interoperabilidad en el sector salud. Diseñada para prevenir el fraude y estandarizar la validación de recetas, facilitando el intercambio de información médico-farmacia.
+[Tech: IBM Blockchain, Machine Learning, IA]`
+},
+            ]},
+            { id: 'libros', title: 'Libros', icon: ICONS.folder, type: 'folder', path: 'C:\\Libros', children: [
+                { 
+  id: 'libro1', 
+  title: 'El arte del Emprendimiento.txt', 
+  icon: ICONS.file, 
+  type: 'file', 
+  content: `**El arte del emprendimiento: Lecciones de una katana**
+
+Es una guía que combina la sabiduría japonesa con estrategias modernas de producto para transformar ideas en proyectos reales y sostenibles. A través de la analogía de la katana y los principios del **Godai**, el libro propone construir emprendimientos con disciplina, enfoque y resiliencia.
+
+Más que un manual técnico, plantea un camino práctico donde la validación de ideas, la iteración constante y el desarrollo personal son claves para lograr productos con propósito. Su enfoque busca que el emprendedor no solo cree negocios, sino que también se transforme en el proceso, alineando estrategia, acción y mentalidad.` 
+},
+                { 
+  id: 'libro2', 
+  title: 'Workbook Bushidō.txt', 
+  icon: ICONS.file, 
+  type: 'file', 
+  content: `**Workbook Bushidō: Disciplina y Carácter en 7 Días**
+
+Es un programa práctico que adapta el código milenario del Bushidō al mundo del emprendimiento, con el objetivo de desarrollar disciplina, enfoque y carácter en la acción diaria. A través de sus principios fundamentales —**Rectitud, Coraje, Benevolencia, Respeto, Honestidad, Honor y Lealtad**— guía al emprendedor a tomar mejores decisiones y actuar con claridad.
+
+Más que teoría, es un entrenamiento aplicado diseñado para generar resultados en el corto plazo. Ayuda a eliminar la procrastinación, recuperar el control y construir hábitos sólidos que impacten directamente tanto en el crecimiento personal como en el éxito del negocio.` 
+},
+ { 
+  id: 'libro3', 
+  title: 'Guía de Mentalidad.txt', 
+  icon: ICONS.file, 
+  type: 'file', 
+  content: `**Guía de Mentalidad Samurái para Emprendedores**
+
+Esta guía es un entrenamiento mental enfocado en desarrollar una **mentalidad inquebrantable**. Aplica principios samurái para actuar con disciplina, claridad y control en escenarios de alta presión, reemplazando la reacción impulsiva por decisiones estratégicas y fortaleciendo la capacidad de ejecución.
+
+A través de prácticas orientadas al control mental y la eliminación de la procrastinación, propone formar líderes que mantienen la estabilidad en el caos y avanzan con consistencia hacia resultados concretos. Es un recurso diseñado para quienes buscan liderar con convicción y enfoque sostenido.` 
+},
+            ]},
+            { id: 'servicios', title: 'Servicios', icon: ICONS.folder, type: 'folder', path: 'C:\\Servicios', children: [
+{ 
+  id: 'serv1', 
+  title: 'Servicios B2C (Clientes).txt', 
+  icon: ICONS.file, 
+  type: 'file', 
+  content: `**Servicios B2C (Personas y Profesionales)**
+
+**Mentoría en AI Product Manager**
+Te enseño a dejar de gestionar tareas y comenzar a diseñar soluciones, dominando **Spec-Driven Development** para trabajar con LLMs.
+*Resultado:* Te conviertes en un perfil técnico-estratégico de alta demanda.
+
+**Diseño de Ikigai Profesional**
+Framework estratégico para alinear tu experiencia con la demanda del mercado de IA, creando un plan accionable.
+*Resultado:* Claridad total sobre tu propuesta de valor y cómo monetizar tu talento.
+
+**Automatización para Solopreneurs**
+Implementación de un “sistema operativo de negocio” con **n8n y Make** para automatizar tareas repetitivas.
+*Resultado:* Un negocio escalable que te libera hasta 20 horas semanales.
+
+**Entrenamiento en Inteligencia Artificial**
+Análisis de tu flujo de trabajo para entregarte un stack personalizado y entrenamiento intensivo.
+*Resultado:* Eliminas la fatiga digital usando herramientas que realmente generan impacto.` 
+},
+             { 
+  id: 'serv2', 
+  title: 'Servicios B2B (Empresas).txt', 
+  icon: ICONS.file, 
+  type: 'file', 
+  content: `**Servicios B2B (Soluciones para Empresas)**
+
+**Auditoría de Procesos e Implementación de IA**
+Identificación de fricciones operativas y automatización para reducir costos y carga manual.
+*Resultado:* Optimización de procesos críticos y reducción del trabajo operativo.
+
+**Product Manager Fraccional**
+Aporte de visión estratégica de producto de alto nivel sin los costos de un perfil full-time.
+*Resultado:* Estrategia alineada al mercado y mejora en la ejecución de procesos internos.
+
+**Talleres de Agilidad (Spec-Driven)**
+Capacitación a equipos de IT y Producto en metodologías modernas y velocidad de desarrollo asistido por IA.
+*Resultado:* Ciclos de entrega más rápidos y equipos técnicos mejor alineados.
+
+**Desarrollo de MVP en Low-Code**
+Creación y validación rápida de productos utilizando herramientas como **Lovable y Supabase**.
+*Resultado:* Producto funcional en tiempo récord con inversión optimizada.
+
+**Cultura AI-First**
+Transformación del mindset corporativo para integrar la IA en el flujo de trabajo diario.
+*Resultado:* Incremento en la productividad y una organización preparada para el futuro.` 
+},
+            ]},
+            { id: 'ajustes', title: 'Ajustes', icon: ICONS.settings, type: 'system', action: () => openSettings() },
+            { id: 'dungeons', title: 'Prince of Dungeons', icon: ICONS.game, type: 'game', action: () => openGame() }
+        ];
+
+        const pinnyQuotes = [
+            "¡Nuevas carpetas! Me encanta el orden.",
+            "¿Exploramos la biblioteca de libros?",
+            "Si haces clic en 'Inicio', verás todas las opciones disponibles.",
+            "He fijado esta hoja para que no se vuele.",
+            "¿Sabías que Jesús Pérez es Product Manager?",
+            "¡Tengo todo bajo control!",
+            "¿Un descanso? Prueba 'Prince of Dungeons'."
+        ];
+
+        function regliTalk(msg) {
+            const bubble = document.getElementById('speech-bubble');
+            bubble.innerText = msg || pinnyQuotes[Math.floor(Math.random() * pinnyQuotes.length)];
+            bubble.style.display = 'block';
+            clearTimeout(speechTimeout);
+            speechTimeout = setTimeout(() => bubble.style.display = 'none', 5000);
+        }
+
+        function hideRegli(e) { e.stopPropagation(); document.getElementById('assistant-container').style.display = 'none'; }
+        window.showRegli = () => { document.getElementById('assistant-container').style.display = 'flex'; regliTalk("¡Aquí estoy de nuevo!"); };
+
+        function renderDesktop() {
+            const desk = document.getElementById('desktop');
+            desk.innerHTML = "";
+            FILE_SYSTEM.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'icon-unit';
+                div.innerHTML = `${item.icon}<span>${item.title}</span>`;
+                div.ondblclick = () => handleOpen(item);
+                desk.appendChild(div);
+            });
+        }
+
+        function handleOpen(item) {
+            if (item.action) { item.action(); return; }
+            if (item.type === 'file') {
+                // Función para convertir texto plano con URLs en enlaces HTML
+                const linkify = (text) => {
+                    const urlRegex = /(https?:\/\/[^\s]+)/g;
+                    const emailRegex = /([a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9._-]+)/g;
+                    return text
+                        .replace(urlRegex, (url) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`)
+                        .replace(emailRegex, (email) => `<a href="mailto:${email}">${email}</a>`);
+                };
+
+                const contentHtml = `<pre style="font-family:inherit; white-space: pre-wrap;">${linkify(item.content)}</pre>`;
+                createWindow(item.title, contentHtml);
+            } else if (item.type === 'folder') {
+    let html = '<div style="display:flex; gap:15px; flex-wrap:wrap;">';
+    const list = item.id === 'mypc' ? FILE_SYSTEM.filter(f => f.id !== 'mypc') : item.children;
+    list.forEach(child => {
+        html += `<div class="icon-unit folder-item" data-title="${child.title}" data-parent="${item.id}" style="color:black;">
+                    ${child.icon}<span style="text-shadow:none; pointer-events:none;">${child.title}</span>
+                 </div>`;
+    });
+    html += '</div>';
+    createWindow(item.title, html, item.path || 'Carpeta');
+    
+    setTimeout(() => {
+        const windows = document.querySelectorAll('.window');
+        const lastWin = windows[windows.length - 1];
+        if (lastWin) {
+            lastWin.querySelectorAll('.folder-item').forEach(icon => {
+                icon.ondblclick = (e) => {
+                    e.stopPropagation();
+                    const title = icon.getAttribute('data-title');
+                    const parentId = icon.getAttribute('data-parent');
+                    
+                    // BUSQUEDA CORREGIDA:
+                    // Si el padre es 'mypc', buscamos directamente en la raíz de FILE_SYSTEM
+                    // Si no, buscamos en los hijos del padre actual
+                    let target;
+                    if (parentId === 'mypc') {
+                        target = FILE_SYSTEM.find(f => f.title === title);
+                    } else {
+                        const parentFolder = FILE_SYSTEM.find(f => f.id === parentId);
+                        target = parentFolder.children.find(c => c.title === title);
+                    }
+
+                    if(target) handleOpen(target);
+                };
+            });
+        }
+    }, 100);
+}
+        }
+
+        function findInFS(list, title) {
+            if (!list) return null;
+            for (let item of list) {
+                if (item.title === title) return item;
+                if (item.children) {
+                    const res = findInFS(item.children, title);
+                    if (res) return res;
+                }
+            }
+            return null;
+        }
+
+        function openSettings() {
+            const html = `
+                <div>
+                    <p><b>Cambiar Fondo de Escritorio</b></p>
+                    <div class="color-grid">
+                        <div class="color-opt" style="background:#223344; color:white;" onclick="changeBg('#223344')">Azul Door</div>
+                        <div class="color-opt" style="background:#008080; color:white;" onclick="changeBg('#008080')">Verde Retro</div>
+                        <div class="color-opt" style="background:#3a3a3a; color:white;" onclick="changeBg('#3a3a3a')">Dark</div>
+                        <div class="color-opt" style="background:#c0c0c0; color:black;" onclick="changeBg('#c0c0c0')">Classic</div>
+                    </div>
+                </div>
+            `;
+            createWindow("Ajustes", html);
+        }
+
+        /* --- GAME LAUNCHER SECTION --- */
+        function openGame() {
+            const html = `
+                <div id="game-wrapper">
+                    <!-- El juego se renderizará aquí -->
+                    <div style="color:white; display:flex; align-items:center; justify-content:center; height:100%; font-family:monospace;">
+                        Cargando Prince of Dungeons...
+                    </div>
+                </div>
+            `;
+            createWindow("Prince of Dungeons", html);
+            
+            // Esperamos a que la ventana se cree para iniciar la lógica del juego
+            setTimeout(() => {
+                launchGame();
+            }, 200);
+        }
+
+        function launchGame() {
+    const container = document.getElementById('game-wrapper');
+    if (!container) return;
+
+    // 1. INYECCIÓN DE ESTILOS Y HTML ORIGINAL
+    container.innerHTML = `
+    <style>
+        #dungeon-inner { position: relative; width: 100%; height: 100%; background: #050505; display: flex; align-items: center; justify-content: center; overflow: hidden; font-family: 'Courier New', Courier, monospace; }
+        #gameCanvas { display: block; image-rendering: pixelated; border: 4px solid #333; background: #000; max-width: 95%; max-height: 95%; }
+        .ui { position: absolute; top: 15px; left: 15px; right: 15px; display: flex; justify-content: space-between; font-weight: bold; pointer-events: none; text-shadow: 2px 2px #000; z-index: 5; color: #eee; font-size: 12px; }
+        .health-bar { width: 80px; height: 8px; background: #300; border: 1px solid #600; margin-top: 4px; }
+        #hp-fill { height: 100%; background: #e63946; width: 100%; transition: width 0.2s; }
+        .overlay-msg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.95); padding: 20px; border: 3px solid #f1faee; text-align: center; z-index: 100; width: 280px; color: #eee; }
+        .win-text { color: #4ade80; font-size: 20px; margin-bottom: 10px; }
+        .death-text { color: #e63946; font-size: 20px; }
+        .instruction-list { text-align: left; font-size: 11px; margin: 10px 0; color: #aaa; list-style: none; padding: 0; }
+        .btn-link, .btn-start { display: inline-block; margin-top: 10px; padding: 8px 16px; background-color: #3b82f6; color: white; text-decoration: none; font-weight: bold; border-radius: 4px; border: 2px solid #1d4ed8; cursor: pointer; }
+        .btn-link { background-color: #25d366; border-color: #128c7e; }
+    </style>
+
+    <div id="dungeon-inner">
+        <div class="ui">
+            <div>SALUD <div class="health-bar"><div id="hp-fill"></div></div></div>
+            <div id="level-indicator">NIVEL: 1/3</div>
+        </div>
+        
+        <div id="start-screen" class="overlay-msg">
+            <h2 style="color: #3b82f6; margin: 0;">DUNGEON ESCAPE</h2>
+            <ul class="instruction-list">
+                <li>⬅️/➡️ : Moverse (inercia)</li>
+                <li>⬆️ / Espacio : Saltar</li>
+                <li>⌨️ Z : Atacar</li>
+                <li>🚪 Llega a la puerta</li>
+            </ul>
+            <button class="btn-start" id="play-btn">EMPEZAR</button>
+        </div>
+
+        <div id="status-msg" class="overlay-msg" style="display:none;">
+            <h2 id="msg-title"></h2>
+            <div id="msg-content"><p>Presiona R para reintentar</p></div>
+            <div id="win-actions" style="display:none;">
+                <p style="font-size:12px;">¡Ganaste! Cuéntale a Jesús qué te pareció:</p>
+                <a id="jesus-link" href="https://jesusperez.cl/contact/" target="_blank" class="btn-link">ENVIAR MENSAJE</a>
+            </div>
+        </div>
+
+        <canvas id="gameCanvas"></canvas>
+    </div>
+    `;
+
+    // 2. LÓGICA ORIGINAL ADAPTADA
+    const canvas = container.querySelector('#gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const hpFill = container.querySelector('#hp-fill');
+    const levelText = container.querySelector('#level-indicator');
+    const statusMsg = container.querySelector('#status-msg');
+    const msgTitle = container.querySelector('#msg-title');
+    const winActions = container.querySelector('#win-actions');
+    const startScreen = container.querySelector('#start-screen');
+    const playBtn = container.querySelector('#play-btn');
+
+    const SCALE = 2, WIDTH = 400, HEIGHT = 240;
+    canvas.width = WIDTH * SCALE; canvas.height = HEIGHT * SCALE;
+    ctx.scale(SCALE, SCALE);
+
+    const ENEMY_W = 20, ENEMY_H = 30;
+    let currentLevel = 0, gameState = 'menu', frame = 0;
+    const keys = {};
+
+    const levels = [
+        {
+            platforms: [{ x: 0, y: 210, w: 400, h: 30 }, { x: 100, y: 160, w: 80, h: 10 }, { x: 220, y: 120, w: 80, h: 10 }],
+            enemies: [{ x: 240, y: 180, startX: 240, patrol: 50, hp: 50, dir: -1 }],
+            spikes: [{ x: 140, y: 200, w: 40 }],
+            door: { x: 360, y: 170 },
+            torches: [{ x: 50, y: 80 }, { x: 300, y: 60 }]
+        },
+        {
+            platforms: [{ x: 0, y: 210, w: 120, h: 30 }, { x: 180, y: 210, w: 220, h: 30 }, { x: 130, y: 150, w: 40, h: 10 }, { x: 200, y: 110, w: 100, h: 10 }, { x: 50, y: 90, w: 60, h: 10 }],
+            enemies: [{ x: 220, y: 180, startX: 220, patrol: 80, hp: 50, dir: -1 }, { x: 250, y: 80, startX: 250, patrol: 30, hp: 50, dir: -1 }],
+            spikes: [{ x: 120, y: 210, w: 60 }],
+            door: { x: 20, y: 50 },
+            torches: [{ x: 200, y: 40 }]
+        },
+        {
+            platforms: [{ x: 0, y: 210, w: 400, h: 30 }, { x: 50, y: 170, w: 50, h: 10 }, { x: 150, y: 140, w: 50, h: 10 }, { x: 250, y: 110, w: 50, h: 10 }, { x: 340, y: 80, w: 60, h: 10 }],
+            enemies: [{ x: 100, y: 180, startX: 100, patrol: 200, hp: 50, dir: -1 }],
+            spikes: [{ x: 60, y: 200, w: 300 }],
+            door: { x: 370, y: 40 },
+            torches: [{ x: 20, y: 20 }, { x: 380, y: 20 }]
+        }
+    ];
+
+    let player = { x: 30, y: 150, w: 14, h: 26, vx: 0, vy: 0, hp: 100, dir: 1, grounded: false, isAttacking: false, attackCooldown: 0, invul: 0 };
+
+    function restartLevel() {
+        player.hp = 100; player.x = 30; player.y = 150; player.vx = 0; player.vy = 0; player.invul = 0;
+        gameState = 'playing';
+        statusMsg.style.display = 'none'; winActions.style.display = 'none';
+        if (levels[currentLevel]) levels[currentLevel].enemies.forEach(en => { en.hp = 50; en.x = en.startX; });
+        updateUI();
+    }
+
+    function updateUI() {
+        hpFill.style.width = player.hp + '%';
+        levelText.innerText = `NIVEL: ${currentLevel + 1}/3`;
+    }
+
+    playBtn.onclick = () => { startScreen.style.display = 'none'; restartLevel(); };
+
+    window.onkeydown = e => {
+        keys[e.code] = true;
+        if (e.code === 'KeyR') { 
+            if (gameState === 'dead') restartLevel();
+            if (gameState === 'won') { currentLevel = 0; restartLevel(); }
+        }
+    };
+    window.onkeyup = e => keys[e.code] = false;
+
+    function update() {
+        if (gameState === 'playing') {
+            // Movimiento con Inercia original
+            const accel = 0.45, friction = 0.92, maxSpeed = 3.2;
+            if (keys['ArrowLeft']) { player.vx -= accel; player.dir = -1; }
+            else if (keys['ArrowRight']) { player.vx += accel; player.dir = 1; }
+            else { player.vx *= friction; }
+
+            player.vx = Math.max(-maxSpeed, Math.min(maxSpeed, player.vx));
+            if ((keys['ArrowUp'] || keys['Space']) && player.grounded) { player.vy = -6.2; player.grounded = false; }
+
+            // Combate original
+            if (keys['KeyZ'] && player.attackCooldown <= 0) {
+                player.isAttacking = true; player.attackCooldown = 20;
+                levels[currentLevel].enemies.forEach(en => {
+                    if (en.hp <= 0) return;
+                    const dist = Math.abs((player.x + 7) - (en.x + ENEMY_W/2));
+                    if (dist < 45 && Math.abs(player.y - en.y) < 30) en.hp -= 25;
+                });
+            }
+            if (player.attackCooldown > 0) {
+                player.attackCooldown--;
+                if (player.attackCooldown < 10) player.isAttacking = false;
+            }
+
+            player.vy += 0.32; player.x += player.vx; player.y += player.vy;
+            player.grounded = false;
+            const lvl = levels[currentLevel];
+
+            lvl.platforms.forEach(p => {
+                if (player.x + player.w > p.x && player.x < p.x + p.w) {
+                    if (player.y + player.h > p.y && player.y + player.h < p.y + player.vy + 6) {
+                        player.y = p.y - player.h; player.vy = 0; player.grounded = true;
+                    }
+                }
+            });
+
+            lvl.spikes.forEach(s => {
+                if (player.x + player.w > s.x && player.x < s.x + s.w && player.y + player.h > 200) takeDamage(2);
+            });
+
+            if (Math.abs(player.x - lvl.door.x) < 20 && Math.abs(player.y - lvl.door.y) < 30) {
+                currentLevel++;
+                if (currentLevel >= levels.length) {
+                    gameState = 'won';
+                    msgTitle.innerText = "¡VICTORIA!"; msgTitle.className = "win-text";
+                    winActions.style.display = 'block'; statusMsg.style.display = 'block';
+                } else restartLevel();
+            }
+
+            lvl.enemies.forEach(en => {
+                if (en.hp <= 0) return;
+                en.x += (en.dir || -1) * 0.85;
+                if (Math.abs(en.x - en.startX) > en.patrol) en.dir *= -1;
+                if (player.x + player.w > en.x && player.x < en.x + ENEMY_W && player.y + player.h > en.y && player.y < en.y + ENEMY_H) {
+                    takeDamage(20); player.vx = (player.x < en.x ? -3 : 3);
+                }
+            });
+
+            if (player.y > HEIGHT) takeDamage(100);
+            if (player.invul > 0) player.invul--;
+        }
+        draw();
+        requestAnimationFrame(update);
+    }
+
+    function takeDamage(amt) {
+        if (player.invul > 0) return;
+        player.hp -= amt; player.invul = 40;
+        if (player.hp <= 0) {
+            gameState = 'dead'; msgTitle.innerText = "HAS MUERTO"; msgTitle.className = "death-text";
+            statusMsg.style.display = 'block';
+        }
+        updateUI();
+    }
+
+    function draw() {
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(0,0, WIDTH, HEIGHT);
+        if (gameState === 'menu') return;
+        const lvl = levels[currentLevel]; if (!lvl) return;
+
+        // Decoración y Antorchas originales
+        ctx.fillStyle = '#1e293b';
+        for(let i=0; i<WIDTH; i+=40) for(let j=0; j<HEIGHT; j+=20) if((i+j)%3==0) ctx.fillRect(i, j, 35, 15);
+        
+        lvl.torches.forEach(t => {
+            const f = Math.sin(frame * 0.2) * 2;
+            ctx.fillStyle = '#444'; ctx.fillRect(t.x, t.y, 4, 10);
+            ctx.fillStyle = '#f97316'; ctx.fillRect(t.x-1, t.y-5+f, 6, 8);
+        });
+
+        // Puerta, Plataformas y Pinchos
+        ctx.fillStyle = '#422006'; ctx.fillRect(lvl.door.x, lvl.door.y, 24, 40);
+        ctx.fillStyle = '#334155'; lvl.platforms.forEach(p => { ctx.fillRect(p.x, p.y, p.w, p.h); });
+        ctx.fillStyle = '#94a3b8'; lvl.spikes.forEach(s => {
+            for(let i=0; i<s.w; i+=8) {
+                ctx.beginPath(); ctx.moveTo(s.x + i, 210); ctx.lineTo(s.x + i + 4, 195); ctx.lineTo(s.x + i + 8, 210); ctx.fill();
+            }
+        });
+
+        // Enemigos y Jugador con diseño original
+        lvl.enemies.forEach(en => {
+            if (en.hp <= 0) return;
+            ctx.fillStyle = '#7f1d1d'; ctx.fillRect(en.x, en.y, ENEMY_W, ENEMY_H);
+            ctx.fillStyle = '#fef08a'; ctx.fillRect(en.x + (en.dir < 0 ? 4 : 12), en.y + 6, 4, 4);
+        });
+
+        if (player.invul % 4 < 2) {
+            ctx.save(); ctx.translate(player.x + 7, player.y + 13);
+            if (player.dir === -1) ctx.scale(-1, 1);
+            ctx.fillStyle = '#f8fafc'; ctx.fillRect(-7, -5, 14, 12); // Cuerpo
+            ctx.fillStyle = '#ffdbac'; ctx.fillRect(-3, -13, 8, 8); // Cabeza
+            if (player.isAttacking) { ctx.fillStyle = '#f1f5f9'; ctx.fillRect(7, -2, 18, 4); }
+            ctx.restore();
+        }
+        frame++;
+    }
+
+    update();
+}
+
+        window.changeBg = (c) => document.body.style.backgroundColor = c;
+
+        function createWindow(title, content, path = '') {
+            const win = document.createElement('div');
+            win.className = 'window';
+            win.style.left = (80 + Math.random() * 50) + 'px';
+            win.style.top = (80 + Math.random() * 50) + 'px';
+            win.style.zIndex = ++zIndexCounter;
+            
+            let pathHtml = path ? `<div style="background:#eee; padding:2px 5px; border-bottom:1px solid #888; font-size:10px;">Ruta: ${path}</div>` : '';
+
+            win.innerHTML = `
+                <div class="window-header">
+                    <div class="window-title">${title}</div>
+                    <div class="window-controls">
+                        <div class="win-btn" title="Minimizar" onclick="minimizeWindow(this.closest('.window'), '${title}')">_</div>
+                        <div class="win-btn" title="Maximizar" onclick="maximizeWindow(this.closest('.window'))">□</div>
+                        <div class="win-btn" title="Cerrar" onclick="this.closest('.window').remove()">X</div>
+                    </div>
+                </div>
+                ${pathHtml}
+                <div class="window-content">${content}</div>
+            `;
+            document.getElementById('desktop').appendChild(win);
+            win.onmousedown = () => win.style.zIndex = ++zIndexCounter;
+            setupInteract(win);
+        }
+
+        function minimizeWindow(win, title) {
+            win.classList.add('minimized');
+            addToTray(title, win);
+        }
+
+        function maximizeWindow(win) {
+            if (win.style.width === '100vw') {
+                win.style.width = '350px';
+                win.style.height = '250px';
+                win.style.left = '80px';
+                win.style.top = '80px';
+                win.style.transform = 'none';
+                win.setAttribute('data-x', 0);
+                win.setAttribute('data-y', 0);
+            } else {
+                win.style.width = '100vw';
+                win.style.height = 'calc(100vh - 30px)';
+                win.style.left = '0';
+                win.style.top = '0';
+                win.style.transform = 'none';
+            }
+        }
+
+        function addToTray(title, win) {
+            const tray = document.getElementById('minimized-tray');
+            const btn = document.createElement('button');
+            btn.className = 'start-button';
+            btn.innerText = title;
+            btn.onclick = () => { win.classList.remove('minimized'); btn.remove(); win.style.zIndex = ++zIndexCounter; };
+            tray.appendChild(btn);
+        }
+
+        function setupInteract(el) {
+            interact(el).draggable({
+                allowFrom: '.window-header',
+                listeners: { move(event) {
+                    const target = event.target;
+                    const x = (parseFloat(target.getAttribute('data-x')) || 0) + event.dx;
+                    const y = (parseFloat(target.getAttribute('data-y')) || 0) + event.dy;
+                    target.style.transform = `translate(${x}px, ${y}px)`;
+                    target.setAttribute('data-x', x); target.setAttribute('data-y', y);
+                }}
+            }).resizable({
+                edges: { left: true, right: true, bottom: true, top: false },
+                listeners: { move(event) {
+                    let { x, y } = event.target.dataset;
+                    x = (parseFloat(x) || 0) + event.deltaRect.left;
+                    y = (parseFloat(y) || 0) + event.deltaRect.top;
+                    Object.assign(event.target.style, {
+                        width: `${event.rect.width}px`, height: `${event.rect.height}px`,
+                        transform: `translate(${x}px, ${y}px)`
+                    });
+                    Object.assign(event.target.dataset, { x, y });
+                }}
+            });
+        }
+
+        const startBtn = document.getElementById('start-btn');
+        const startMenu = document.getElementById('start-menu');
+        startBtn.onclick = (e) => { e.stopPropagation(); startMenu.classList.toggle('show'); };
+        document.onclick = () => startMenu.classList.remove('show');
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        setInterval(updateClock, 1000);
+        window.onload = () => { 
+            renderDesktop(); 
+            updateClock(); 
+            setTimeout(() => regliTalk("He hecho que los enlaces de contacto funcionen. ¡Pruébalos!"), 1000); 
+        };
+    </script>
+</body>
+</html>
